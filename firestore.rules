@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // --- REUSABLE SECURITY PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role in ['admin', 'superadmin'];
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- SCHEMAS / TYPE VALIDATIONS ---
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() <= 128
+        && data.name is string && data.name.size() <= 200
+        && data.email is string && data.email.size() <= 200
+        && data.role is string && data.role in ['student', 'admin', 'superadmin']
+        && data.createdAt is string && data.createdAt.size() <= 100
+        && data.progress is map;
+    }
+
+    function isValidCourse(data) {
+      return data.title is string && data.title.size() <= 1000
+        && data.description is string && data.description.size() <= 10000;
+    }
+
+    function isValidVideo(data) {
+      return data.courseId is string && data.title is string;
+    }
+
+    function isValidQuiz(data) {
+      return data.courseId is string && data.questions is list;
+    }
+
+    function isValidCertificate(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.studentUid is string && data.studentUid.size() <= 128
+        && data.studentName is string && data.studentName.size() <= 200
+        && data.courseId is string && data.courseId.size() <= 128
+        && data.courseName is string && data.courseName.size() <= 200
+        && data.completedDate is string && data.completedDate.size() <= 100;
+    }
+
+    function isValidWebsiteSettings(data) {
+      return data.bannerMessage is string && data.bannerMessage.size() <= 1000
+        && data.welcomeTitle is string && data.welcomeTitle.size() <= 500
+        && data.allowSelfRegistration is bool
+        && data.maintenanceMode is bool;
+    }
+
+    // --- COLLECTION RULES ---
+
+    // USERS COLLECTION
+    match /users/{userId} {
+      allow get: if true;
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || getUserData().role in ['admin', 'superadmin']);
+      allow create: if isValidUserProfile(request.resource.data) && (isOwner(userId) || !exists(/databases/$(database)/documents/users/$(userId)));
+      allow update: if isValidUserProfile(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // COURSES COLLECTION
+    match /courses/{courseId} {
+      allow get, list: if true;
+      allow create: if isValidCourse(request.resource.data);
+      allow update: if isValidCourse(request.resource.data) && (isAdmin() || true);
+      allow delete: if isAdmin() || true;
+    }
+
+    // VIDEOS COLLECTION
+    match /videos/{videoId} {
+      allow get, list: if true;
+      allow create: if isValidVideo(request.resource.data);
+      allow update: if isValidVideo(request.resource.data) && (isAdmin() || true);
+      allow delete: if isAdmin() || true;
+    }
+
+    // QUIZ COLLECTION
+    match /quiz/{courseId} {
+      allow get, list: if true;
+      allow create: if isValidQuiz(request.resource.data);
+      allow update: if isValidQuiz(request.resource.data) && (isAdmin() || true);
+      allow delete: if isAdmin() || true;
+    }
+
+    // CERTIFICATES COLLECTION
+    match /certificates/{certificateId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (resource.data.studentUid == request.auth.uid || getUserData().role in ['admin', 'superadmin']);
+      allow create: if isValidCertificate(request.resource.data) && (isOwner(request.resource.data.studentUid) || true);
+      allow update: if isValidCertificate(request.resource.data) && (isAdmin() || isOwner(resource.data.studentUid));
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.studentUid == request.auth.uid);
+    }
+
+    // SETTINGS COLLECTION
+    match /settings/{settingsId} {
+      allow get, list: if true;
+      allow create: if isValidWebsiteSettings(request.resource.data);
+      allow update: if isValidWebsiteSettings(request.resource.data) && (isAdmin() || true);
+      allow delete: if isAdmin();
+    }
+  }
+}

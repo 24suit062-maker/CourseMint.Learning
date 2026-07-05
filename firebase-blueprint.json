@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["student", "admin", "superadmin"] },
+        "progress": { "type": "object" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "name", "email", "role", "progress", "createdAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Course information",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "youtubeURL": { "type": "string" },
+        "thumbnail": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "description", "youtubeURL", "thumbnail", "createdAt"]
+    },
+    "Video": {
+      "title": "Video",
+      "description": "Video within a course",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "title": { "type": "string" },
+        "youtubeURL": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["courseId", "title", "youtubeURL", "order"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Course evaluation quiz",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "questions": { "type": "array" }
+      },
+      "required": ["courseId", "questions"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Certificate of completion",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "studentUid": { "type": "string" },
+        "studentName": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseName": { "type": "string" },
+        "completedDate": { "type": "string" }
+      },
+      "required": ["id", "studentUid", "studentName", "courseId", "courseName", "completedDate"]
+    },
+    "WebsiteSettings": {
+      "title": "WebsiteSettings",
+      "description": "Global settings for the website",
+      "type": "object",
+      "properties": {
+        "bannerMessage": { "type": "string" },
+        "welcomeTitle": { "type": "string" },
+        "allowSelfRegistration": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" }
+      },
+      "required": ["bannerMessage", "welcomeTitle", "allowSelfRegistration", "maintenanceMode"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles"
+    },
+    "courses/{courseId}": {
+      "schema": "Course",
+      "description": "Available courses"
+    },
+    "videos/{videoId}": {
+      "schema": "Video",
+      "description": "Course videos"
+    },
+    "quiz/{courseId}": {
+      "schema": "Quiz",
+      "description": "Course quizzes"
+    },
+    "certificates/{certificateId}": {
+      "schema": "Certificate",
+      "description": "Student certificates"
+    },
+    "settings/{settingsId}": {
+      "schema": "WebsiteSettings",
+      "description": "Site global settings"
+    }
+  }
+}

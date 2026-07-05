@@ -1,0 +1,6 @@
+{
+  "name": "CourseMint",
+  "description": "An immersive, interactive full-stack LMS platform featuring 3D particle landscapes, sequential playlist watching, modular exam quizzes, and downloadable PDF certificates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
